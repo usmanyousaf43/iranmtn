@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CDR Analysis Tool</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-phone-alt"></i>
+                    <div>
+                        <h1>CDR Analysis Tool</h1>
+                        <p>Upload and analyze Call Detail Records with duplicate detection</p>
+                    </div>
+                </div>
+                <div class="header-info">
+                    <i class="fas fa-info-circle"></i>
+                    <span>Supports up to 500K records</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <section id="uploadSection" class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <h3>Drop your CDR file here, or click to browse</h3>
+                        <p>Supports Excel (.xlsx, .xls) and CSV files up to 50MB</p>
+                        <p class="file-limit">Maximum 500,000 records supported</p>
+                    </div>
+                    <div id="processingIndicator" class="processing-indicator hidden">
+                        <div class="spinner"></div>
+                        <p>Processing your CDR file...</p>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+                <div id="errorMessage" class="error-message hidden">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span id="errorText"></span>
+                </div>
+                <div class="sample-download">
+                    <a href="#" id="downloadSample" class="btn btn-success">
+                        <i class="fas fa-download"></i>
+                        Download Sample File
+                    </a>
+                </div>
+                <div class="file-format-info">
+                    <h4>Required File Format:</h4>
+                    <div class="format-details">
+                        <p><strong>Columns:</strong> Customer Name, Time, A Number, B Number, ACD</p>
+                        <p><strong>Time Format:</strong> YYYY-MM-DD HH:MM:SS or Excel date format</p>
+                        <p><strong>Phone Format:</strong> Any format (e.g., +1234567890, 123-456-7890)</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="resultsSection" class="results-section hidden">
+                <div class="analytics-summary">
+                    <div class="stat-card">
+                        <div class="stat-content">
+                            <div>
+                                <div class="stat-label">Total Records</div>
+                                <div class="stat-value" id="totalRecords">0</div>
+                            </div>
+                            <div class="stat-icon stat-icon-blue">
+                                <i class="fas fa-database"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-content">
+                            <div>
+                                <div class="stat-label">Duplicate Records</div>
+                                <div class="stat-value stat-value-red" id="duplicateRecords">0</div>
+                                <div class="stat-percentage" id="duplicatePercentage">0% of total</div>
+                            </div>
+                            <div class="stat-icon stat-icon-red">
+                                <i class="fas fa-copy"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-content">
+                            <div>
+                                <div class="stat-label">Unique Numbers</div>
+                                <div class="stat-value stat-value-green" id="uniqueNumbers">0</div>
+                            </div>
+                            <div class="stat-icon stat-icon-green">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-content">
+                            <div>
+                                <div class="stat-label">Customers</div>
+                                <div class="stat-value stat-value-purple" id="customerCount">0</div>
+                            </div>
+                            <div class="stat-icon stat-icon-purple">
+                                <i class="fas fa-users"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filters-section">
+                    <div class="filters-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Search & Filters</h3>
+                    </div>
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <i class="fas fa-search filter-icon"></i>
+                            <input type="text" id="searchInput" class="filter-input" placeholder="Search records...">
+                        </div>
+                        <div class="filter-group">
+                            <i class="fas fa-users filter-icon"></i>
+                            <select id="customerFilter" class="filter-select">
+                                <option value="">All Customers</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <i class="fas fa-phone filter-icon"></i>
+                            <select id="acdFilter" class="filter-select">
+                                <option value="">All ACD Status</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <i class="fas fa-calendar filter-icon"></i>
+                            <input type="date" id="startDate" class="filter-input">
+                        </div>
+                        <div class="filter-group">
+                            <i class="fas fa-calendar filter-icon"></i>
+                            <input type="date" id="endDate" class="filter-input">
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="duplicatesOnly" class="filter-checkbox">
+                            <label for="duplicatesOnly">Show duplicates only</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="crossClientOnly" class="filter-checkbox">
+                            <label for="crossClientOnly">Show cross-client calls only</label>
+                        </div>
+                    </div>
+                    <div class="filters-actions">
+                        <button id="clearFilters" class="btn btn-secondary">
+                            <i class="fas fa-times"></i>
+                            Clear all filters
+                        </button>
+                        <button id="exportFiltered" class="btn btn-success">
+                            <i class="fas fa-file-export"></i>
+                            Export Filtered Data
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-section">
+                    <div class="table-header">
+                        <h3 id="tableTitle">CDR Records (0 total)</h3>
+                        <div class="table-info" id="tableInfo">Showing 0-0 of 0</div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th data-column="status">Status</th>
+                                    <th data-column="customername">Customer Name</th>
+                                    <th data-column="time">Time</th>
+                                    <th data-column="anumber">A Number</th>
+                                    <th data-column="bnumber">B Number</th>
+                                    <th data-column="acd">ACD</th>
+                                    <th data-column="duplicatedetails">Duplicate Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="pagination">
+                        <div class="pagination-info" id="paginationInfo">Page 1 of 1</div>
+                        <div class="pagination-controls">
+                            <button id="prevPage" class="btn btn-pagination" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div class="page-numbers" id="pageNumbers"></div>
+                            <button id="nextPage" class="btn btn-pagination" disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="new-file-section">
+                    <button id="uploadNewFile" class="btn btn-primary">
+                        <i class="fas fa-upload"></i>
+                        Upload New File
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
